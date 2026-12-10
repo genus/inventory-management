@@ -6,8 +6,15 @@ export default {
     orders: 'Orders',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
+    restocking: 'Restocking',
     companyName: 'Catalyst Components',
-    subtitle: 'Inventory Management System'
+    subtitle: 'Inventory Management System',
+    reports: 'Reports',
+    collapse: 'Collapse sidebar',
+    expand: 'Expand sidebar',
+    menu: 'Open navigation menu',
+    closeMenu: 'Close navigation menu',
+    mainNav: 'Main navigation'
   },
 
   // Dashboard
@@ -111,6 +118,20 @@ export default {
     avgOrderValue: 'Avg Order Value',
     onTimeDelivery: 'On-Time Delivery',
     itemsCount: '{count} items',
+    submitted: {
+      title: 'Submitted Orders',
+      empty: 'No restock orders have been submitted yet',
+      leadTime: '{days} days',
+      table: {
+        orderNumber: 'Order Number',
+        items: 'Items',
+        totalCost: 'Total Cost',
+        submittedDate: 'Submitted',
+        leadTime: 'Lead Time',
+        expectedDelivery: 'Expected Delivery',
+        status: 'Status'
+      }
+    },
     quantity: 'Qty',
     table: {
       orderNumber: 'Order Number',
@@ -188,6 +209,45 @@ export default {
     }
   },
 
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Recommendations are based on the 30-day demand forecast. The global filters do not apply to this page.',
+    budget: 'Budget',
+    selectedCost: 'Selected Cost',
+    remaining: 'Remaining',
+    estLeadTime: 'Est. Lead Time',
+    days: '{days} days',
+    budgetTitle: 'Restocking Budget',
+    budgetHint: 'Adjust the budget to see which items can be restocked',
+    recommendations: 'Recommendations',
+    empty: 'No items need restocking',
+    placeOrder: 'Place Order',
+    placingOrder: 'Placing Order...',
+    orderSuccess: 'Restock order {orderNumber} was submitted.',
+    viewOrders: 'View in Orders',
+    orderFailed: 'Failed to place the restock order',
+    loadFailed: 'Failed to load demand forecasts',
+    table: {
+      include: 'Include',
+      sku: 'SKU',
+      itemName: 'Item Name',
+      trend: 'Trend',
+      shortfall: 'Shortfall',
+      orderQty: 'Order Qty',
+      unitCost: 'Unit Cost',
+      lineTotal: 'Line Total',
+      leadTime: 'Lead Time (days)',
+      status: 'Status'
+    },
+    statuses: {
+      selected: 'Selected',
+      partial: 'Partial',
+      over_budget: 'Over Budget',
+      excluded: 'Excluded'
+    }
+  },
+
   // Filters
   filters: {
     timePeriod: 'Time Period',
@@ -195,11 +255,13 @@ export default {
     category: 'Category',
     orderStatus: 'Order Status',
     all: 'All',
-    allMonths: 'All Months'
+    allMonths: 'All Months',
+    reset: 'Reset all filters'
   },
 
   // Statuses
   status: {
+    submitted: 'Submitted',
     delivered: 'Delivered',
     shipped: 'Shipped',
     processing: 'Processing',
