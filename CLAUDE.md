@@ -67,10 +67,13 @@ npm install && npm run dev
 - API Client: `client/src/api.js`
 - Backend: `server/main.py`, `server/mock_data.py`
 - Data: `server/data/*.json`
-- Styles: `client/src/App.vue`
+- Styles: `client/src/styles/tokens.css` (CSS variables), `client/src/styles/base.css` (global classes); `client/src/App.vue` holds only the shell layout
+- Icons: `client/src/components/NavIcon.vue` (inline SVG)
 
 ## Design System
-- Colors: Slate/gray (#0f172a, #64748b, #e2e8f0)
+- Layout: dark slate left sidebar (collapsible icon rail, off-canvas on mobile) + light content area with a sticky filter bar
+- Colors: Slate/gray (#0f172a, #64748b, #e2e8f0) with indigo accent (#4f46e5) for active nav, primary buttons, focus rings
+- Use tokens from `tokens.css` (`var(--...)`) instead of hardcoded hex; reuse global classes from `base.css` (`.card`, `.stat-card`, `.badge.*`, `.btn-primary`, `.btn-secondary`, modal classes) instead of redefining them in scoped styles
 - Status: green/blue/yellow/red
-- Charts: Custom SVG, CSS Grid for layouts
-- No emojis in UI
+- Charts: Custom SVG, CSS Grid for layouts; series colors from `--chart-*` tokens
+- No emojis in UI; icons are inline SVG via `NavIcon`

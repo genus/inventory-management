@@ -6,8 +6,15 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    restocking: '補充発注',
     companyName: '触媒コンポーネンツ',
-    subtitle: '在庫管理システム'
+    subtitle: '在庫管理システム',
+    reports: 'レポート',
+    collapse: 'サイドバーを折りたたむ',
+    expand: 'サイドバーを展開',
+    menu: 'ナビゲーションメニューを開く',
+    closeMenu: 'ナビゲーションメニューを閉じる',
+    mainNav: 'メインナビゲーション'
   },
 
   // Dashboard
@@ -111,6 +118,20 @@ export default {
     avgOrderValue: '平均注文額',
     onTimeDelivery: '定時配達',
     itemsCount: '{count}件',
+    submitted: {
+      title: '申請済み発注',
+      empty: '申請済みの補充発注はまだありません',
+      leadTime: '{days}日',
+      table: {
+        orderNumber: '注文番号',
+        items: '商品',
+        totalCost: '合計費用',
+        submittedDate: '申請日',
+        leadTime: 'リードタイム',
+        expectedDelivery: '納品予定日',
+        status: 'ステータス'
+      }
+    },
     quantity: '数量',
     table: {
       orderNumber: '注文番号',
@@ -188,6 +209,45 @@ export default {
     }
   },
 
+  // Restocking
+  restocking: {
+    title: '補充発注',
+    description: '推奨は30日間の需要予測に基づいています。グローバルフィルターはこのページには適用されません。',
+    budget: '予算',
+    selectedCost: '選択済み費用',
+    remaining: '残予算',
+    estLeadTime: '推定リードタイム',
+    days: '{days}日',
+    budgetTitle: '補充予算',
+    budgetHint: '予算を調整して、補充可能な商品を確認します',
+    recommendations: '推奨商品',
+    empty: '補充が必要な商品はありません',
+    placeOrder: '発注する',
+    placingOrder: '発注中...',
+    orderSuccess: '補充発注 {orderNumber} を申請しました。',
+    viewOrders: '注文ページで確認',
+    orderFailed: '補充発注に失敗しました',
+    loadFailed: '需要予測の読み込みに失敗しました',
+    table: {
+      include: '含める',
+      sku: 'SKU',
+      itemName: '商品名',
+      trend: 'トレンド',
+      shortfall: '不足数',
+      orderQty: '発注数量',
+      unitCost: '単価',
+      lineTotal: '小計',
+      leadTime: 'リードタイム(日)',
+      status: 'ステータス'
+    },
+    statuses: {
+      selected: '選択済み',
+      partial: '一部',
+      over_budget: '予算超過',
+      excluded: '除外'
+    }
+  },
+
   // Filters
   filters: {
     timePeriod: '期間',
@@ -195,11 +255,13 @@ export default {
     category: 'カテゴリ',
     orderStatus: '注文ステータス',
     all: 'すべて',
-    allMonths: 'すべての月'
+    allMonths: 'すべての月',
+    reset: 'すべてのフィルターをリセット'
   },
 
   // Statuses
   status: {
+    submitted: '申請済み',
     delivered: '配達済み',
     shipped: '出荷済み',
     processing: '処理中',

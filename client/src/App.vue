@@ -1,42 +1,83 @@
 <template>
   <div class="app">
-    <header class="top-nav">
-      <div class="nav-container">
-        <div class="logo">
-          <h1>{{ t('nav.companyName') }}</h1>
-          <span class="subtitle">{{ t('nav.subtitle') }}</span>
+    <aside
+      id="app-sidebar"
+      class="sidebar"
+      :class="{ collapsed, 'mobile-open': mobileOpen }"
+    >
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">{{ t('nav.companyName').charAt(0) }}</div>
+        <div v-show="!collapsed" class="brand-text">
+          <div class="brand-name">{{ t('nav.companyName') }}</div>
+          <div class="brand-sub">{{ t('nav.subtitle') }}</div>
         </div>
-        <nav class="nav-tabs">
-          <router-link to="/" :class="{ active: $route.path === '/' }">
-            {{ t('nav.overview') }}
-          </router-link>
-          <router-link to="/inventory" :class="{ active: $route.path === '/inventory' }">
-            {{ t('nav.inventory') }}
-          </router-link>
-          <router-link to="/orders" :class="{ active: $route.path === '/orders' }">
-            {{ t('nav.orders') }}
-          </router-link>
-          <router-link to="/spending" :class="{ active: $route.path === '/spending' }">
-            {{ t('nav.finance') }}
-          </router-link>
-          <router-link to="/demand" :class="{ active: $route.path === '/demand' }">
-            {{ t('nav.demandForecast') }}
-          </router-link>
-          <router-link to="/reports" :class="{ active: $route.path === '/reports' }">
-            Reports
-          </router-link>
-        </nav>
+        <!-- Drawer-only close control: the menu button sits under the scrim -->
+        <button
+          v-if="isMobile"
+          ref="drawerCloseBtn"
+          type="button"
+          class="drawer-close"
+          :aria-label="t('nav.closeMenu')"
+          :title="t('nav.closeMenu')"
+          @click="closeMobile"
+        >
+          <NavIcon name="collapse" :size="20" />
+        </button>
+      </div>
+
+      <nav class="nav-list" :aria-label="t('nav.mainNav')">
+        <!-- aria-label keeps a reliable accessible name in the icon-only rail,
+             where the visible label is display:none. Clicking a link also closes
+             the mobile drawer, which the route watch misses for the current page. -->
+        <router-link
+          v-for="item in navItems"
+          :key="item.to"
+          :to="item.to"
+          class="nav-link"
+          :class="{ active: route.path === item.to }"
+          :aria-current="route.path === item.to ? 'page' : undefined"
+          :aria-label="collapsed ? t(item.label) : undefined"
+          :title="collapsed ? t(item.label) : undefined"
+          @click="closeMobile"
+        >
+          <NavIcon :name="item.icon" :size="20" />
+          <span v-show="!collapsed" class="nav-label">{{ t(item.label) }}</span>
+        </router-link>
+      </nav>
+
+      <div class="sidebar-footer">
         <LanguageSwitcher />
         <ProfileMenu
-          @show-profile-details="showProfileDetails = true"
-          @show-tasks="showTasks = true"
+          @show-profile-details="closeMobile(); showProfileDetails = true"
+          @show-tasks="closeMobile(); showTasks = true"
         />
+        <!-- The rail toggle is meaningless in the off-canvas layout -->
+        <button
+          v-if="!isMobile"
+          type="button"
+          class="collapse-toggle"
+          :title="collapsed ? t('nav.expand') : t('nav.collapse')"
+          :aria-label="collapsed ? t('nav.expand') : t('nav.collapse')"
+          :aria-expanded="!collapsed"
+          aria-controls="app-sidebar"
+          @click="toggleCollapsed"
+        >
+          <NavIcon :name="collapsed ? 'expand' : 'collapse'" :size="20" />
+          <span v-show="!collapsed" class="nav-label">{{ t('nav.collapse') }}</span>
+        </button>
       </div>
-    </header>
-    <FilterBar />
-    <main class="main-content">
-      <router-view />
-    </main>
+    </aside>
+
+    <div v-if="isMobile && mobileOpen" class="scrim" @click="closeMobile"></div>
+
+    <!-- While the drawer is open the page behind it is inert, so Tab stays in the
+         drawer. `|| undefined` removes the attribute; inert="false" would still apply. -->
+    <div class="workspace" :inert="(isMobile && mobileOpen) || undefined">
+      <FilterBar @toggle-nav="toggleMobile" />
+      <main class="main-content">
+        <router-view />
+      </main>
+    </div>
 
     <ProfileDetailsModal
       :is-open="showProfileDetails"
@@ -55,7 +96,8 @@
 </template>
 
 <script>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from './api'
 import { useAuth } from './composables/useAuth'
 import { useI18n } from './composables/useI18n'
@@ -64,6 +106,8 @@ import ProfileMenu from './components/ProfileMenu.vue'
 import ProfileDetailsModal from './components/ProfileDetailsModal.vue'
 import TasksModal from './components/TasksModal.vue'
 import LanguageSwitcher from './components/LanguageSwitcher.vue'
+import NavIcon from './components/NavIcon.vue'
+import { useSidebar } from './composables/useSidebar'
 
 export default {
   name: 'App',
@@ -72,11 +116,43 @@ export default {
     ProfileMenu,
     ProfileDetailsModal,
     TasksModal,
-    LanguageSwitcher
+    LanguageSwitcher,
+    NavIcon
   },
   setup() {
     const { currentUser } = useAuth()
     const { t } = useI18n()
+    const route = useRoute()
+    const { collapsed, isMobile, mobileOpen, toggleCollapsed, toggleMobile, closeMobile } = useSidebar()
+
+    // Same order and active-state rule (exact path match) as the old top nav
+    const navItems = [
+      { to: '/', icon: 'overview', label: 'nav.overview' },
+      { to: '/inventory', icon: 'inventory', label: 'nav.inventory' },
+      { to: '/orders', icon: 'orders', label: 'nav.orders' },
+      { to: '/spending', icon: 'finance', label: 'nav.finance' },
+      { to: '/demand', icon: 'demand', label: 'nav.demandForecast' },
+      { to: '/restocking', icon: 'restocking', label: 'nav.restocking' },
+      { to: '/reports', icon: 'reports', label: 'nav.reports' }
+    ]
+
+    // The off-canvas drawer (< 768px) closes whenever the route changes
+    watch(() => route.path, closeMobile)
+
+    // Move focus into the drawer when it opens so keyboard users land inside it
+    const drawerCloseBtn = ref(null)
+    watch(mobileOpen, async (open) => {
+      if (!open) return
+      await nextTick()
+      drawerCloseBtn.value?.focus()
+    })
+
+    // Escape closes the drawer
+    const onKeydown = (e) => {
+      if (e.key === 'Escape' && mobileOpen.value) closeMobile()
+    }
+    onMounted(() => window.addEventListener('keydown', onKeydown))
+    onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     const showProfileDetails = ref(false)
     const showTasks = ref(false)
     const apiTasks = ref([])
@@ -150,6 +226,15 @@ export default {
 
     return {
       t,
+      route,
+      navItems,
+      collapsed,
+      isMobile,
+      mobileOpen,
+      toggleCollapsed,
+      toggleMobile,
+      closeMobile,
+      drawerCloseBtn,
       showProfileDetails,
       showTasks,
       tasks,
@@ -161,326 +246,234 @@ export default {
 }
 </script>
 
-<style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  background: #f8fafc;
-  color: #1e293b;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
+<style scoped>
 .app {
   display: flex;
-  flex-direction: column;
   min-height: 100vh;
 }
 
-.top-nav {
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+/* ---------- Sidebar ---------- */
+.sidebar {
   position: sticky;
   top: 0;
-  z-index: 100;
+  align-self: flex-start;
+  height: 100vh;
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--sidebar-bg);
+  color: var(--slate-300);
+  border-right: 1px solid var(--slate-800);
+  z-index: var(--z-sidebar);
+  transition: width 0.2s ease;
 }
 
-.nav-container {
-  max-width: 1600px;
-  margin: 0 auto;
+.sidebar.collapsed {
+  width: var(--sidebar-w-collapsed);
+}
+
+.drawer-close {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--slate-400);
+  cursor: pointer;
+}
+
+.drawer-close:hover {
+  background: var(--slate-800);
+  color: var(--slate-100);
+}
+
+.drawer-close:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.brand {
   display: flex;
   align-items: center;
-  padding: 0 2rem;
-  height: 70px;
-}
-
-.nav-container > .nav-tabs {
-  margin-left: auto;
-  margin-right: 1rem;
-}
-
-.nav-container > .language-switcher {
-  margin-right: 1rem;
-}
-
-.logo {
-  display: flex;
-  align-items: baseline;
   gap: 0.75rem;
+  height: 64px;
+  padding: 0 1.125rem;
+  flex-shrink: 0;
 }
 
-.logo h1 {
-  font-size: 1.375rem;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
-}
-
-.subtitle {
-  font-size: 0.813rem;
-  color: #64748b;
-  font-weight: 400;
-  padding-left: 0.75rem;
-  border-left: 1px solid #e2e8f0;
-}
-
-.nav-tabs {
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
   display: flex;
-  gap: 0.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1rem;
 }
 
-.nav-tabs a {
-  padding: 0.625rem 1.25rem;
-  color: #64748b;
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.938rem;
-  border-radius: 6px;
-  transition: all 0.2s ease;
+.brand-text {
+  min-width: 0;
+}
+
+.brand-name {
+  color: #ffffff;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-sub {
+  color: var(--slate-400);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0.5rem 0.75rem;
+}
+
+.nav-link,
+.collapse-toggle {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 40px;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--slate-400);
+  font-family: inherit;
+  font-size: var(--text-base);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.nav-tabs a:hover {
-  color: #0f172a;
-  background: #f1f5f9;
+.nav-link svg,
+.collapse-toggle svg {
+  flex-shrink: 0;
 }
 
-.nav-tabs a.active {
-  color: #2563eb;
-  background: #eff6ff;
+.nav-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.nav-tabs a.active::after {
+.nav-link:hover,
+.collapse-toggle:hover {
+  background: var(--slate-800);
+  color: #ffffff;
+}
+
+.nav-link:focus-visible,
+.collapse-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--indigo-500);
+}
+
+.nav-link.active {
+  background: rgba(79, 70, 229, 0.18);
+  color: #ffffff;
+}
+
+/* 3px indigo bar on the left edge of the active item */
+.nav-link.active::before {
   content: '';
   position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: #2563eb;
+  left: -0.75rem;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--indigo-500);
+}
+
+.sidebar-footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border-top: 1px solid var(--slate-800);
+}
+
+/* ---------- Workspace ---------- */
+.workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .main-content {
   flex: 1;
-  max-width: 1600px;
   width: 100%;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 1.5rem 2rem;
+  padding: 2rem;
 }
 
-.page-header {
-  margin-bottom: 1.5rem;
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  z-index: calc(var(--z-sidebar) - 1);
 }
 
-.page-header h2 {
-  font-size: 1.875rem;
-  font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 0.375rem;
-  letter-spacing: -0.025em;
+/* ---------- Below 768px: off-canvas drawer ----------
+   Matches MOBILE_QUERY in composables/useSidebar.js. The sidebar leaves the
+   flex flow, slides in from the left, and is hidden (visibility) when closed
+   so its links are not focusable. */
+@media (max-width: 767px) {
+  .sidebar,
+  .sidebar.collapsed {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-w);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0.2s;
+  }
+
+  .sidebar.mobile-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .main-content {
+    padding: 1.25rem;
+  }
 }
 
-.page-header p {
-  color: #64748b;
-  font-size: 0.938rem;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.25rem;
-  margin-bottom: 1.5rem;
-}
-
-.stat-card {
-  background: white;
-  padding: 1.25rem;
-  border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  transition: all 0.2s ease;
-}
-
-.stat-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-}
-
-.stat-label {
-  color: #64748b;
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 0.625rem;
-}
-
-.stat-value {
-  font-size: 2.25rem;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
-}
-
-.stat-card.warning .stat-value {
-  color: #ea580c;
-}
-
-.stat-card.success .stat-value {
-  color: #059669;
-}
-
-.stat-card.danger .stat-value {
-  color: #dc2626;
-}
-
-.stat-card.info .stat-value {
-  color: #2563eb;
-}
-
-.card {
-  background: white;
-  border-radius: 10px;
-  padding: 1.25rem;
-  border: 1px solid #e2e8f0;
-  margin-bottom: 1.25rem;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  padding-bottom: 0.875rem;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.card-title {
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
-}
-
-.table-container {
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-thead {
-  background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-th {
-  text-align: left;
-  padding: 0.5rem 0.75rem;
-  font-weight: 600;
-  color: #475569;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-td {
-  padding: 0.5rem 0.75rem;
-  border-top: 1px solid #f1f5f9;
-  color: #334155;
-  font-size: 0.875rem;
-}
-
-tbody tr {
-  transition: background-color 0.15s ease;
-}
-
-tbody tr:hover {
-  background: #f8fafc;
-}
-
-.badge {
-  display: inline-block;
-  padding: 0.313rem 0.75rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
-}
-
-.badge.success {
-  background: #d1fae5;
-  color: #065f46;
-}
-
-.badge.warning {
-  background: #fed7aa;
-  color: #92400e;
-}
-
-.badge.danger {
-  background: #fecaca;
-  color: #991b1b;
-}
-
-.badge.info {
-  background: #dbeafe;
-  color: #1e40af;
-}
-
-.badge.increasing {
-  background: #d1fae5;
-  color: #065f46;
-}
-
-.badge.decreasing {
-  background: #fecaca;
-  color: #991b1b;
-}
-
-.badge.stable {
-  background: #e0e7ff;
-  color: #3730a3;
-}
-
-.badge.high {
-  background: #fecaca;
-  color: #991b1b;
-}
-
-.badge.medium {
-  background: #fed7aa;
-  color: #92400e;
-}
-
-.badge.low {
-  background: #dbeafe;
-  color: #1e40af;
-}
-
-.loading {
-  text-align: center;
-  padding: 3rem;
-  color: #64748b;
-  font-size: 0.938rem;
-}
-
-.error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
-  padding: 1rem;
-  border-radius: 8px;
-  margin: 1rem 0;
-  font-size: 0.938rem;
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
 }
 </style>
